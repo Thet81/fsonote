@@ -1,0 +1,16 @@
+GET http://localhost:3001/api/notes
+
+### 
+GET http://localhost:3001/api/notes/"20000"
+
+### 
+POST http://localhost:3001/api/notes
+content-type : application/json
+
+{
+    "content" : "",
+    "important" : true
+}
+### 
+GET http://localhost:3001/api/nottee
+
