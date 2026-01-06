@@ -7,26 +7,20 @@ const supertest = require('supertest');
 const Note = require('../models/note')
 const app = require('../app')
 const api = supertest(app);
-
-const initialNotes = [
-	{
-		content : "HTML is easy",
-		important : false,
-	},
-	{
-		content : 'Browser can execute only JavaScript',
-		important : true,
-	}
-]
+const helper = require('./test_helper.js')
 
 beforeEach(async()=> {
 	await Note.deleteMany({})
-	let noteObject = new Note (initialNotes[0])
-	await noteObject.save()
-	noteObject = new Note(initialNotes[1])
-	await noteObject.save() 
+	console.log('cleared')
+	helper.initialNotes.forEach( async(note)=> {
+		const notes = new Note(note)
+		await notes.save()
+		console.log('saved')
+	})
+	console.log('done')
 })
 test('notes are returned as json', async ()=> {
+	console.log('entered test')
 	await api 
 		.get('/api/notes')
 		.expect(200)
@@ -35,7 +29,7 @@ test('notes are returned as json', async ()=> {
 
 test('all notes are returned', async()=> {
 	const response = await api.get('/api/notes')
-	assert.strictEqual(response.body.length,2)
+	assert.strictEqual(response.body.length, helper.initialNotes.length)
 })
 
 test('a specific note is within the returned notes', async()=> {
@@ -44,6 +38,65 @@ test('a specific note is within the returned notes', async()=> {
 	assert.strictEqual(contents.includes('HTML is easy'),true)
 })
 
+test('all notes are returned', async()=> {
+	const response = await api.get('/api/notes')
+	assert.strictEqual(response.body.length, helper.initialNotes.length)
+})
+
+test('a valid note can be added', async ()=> {
+	const newNote = {
+		content : 'async/await simplifies making async call',
+		important : true,
+	}
+
+	await api
+		.post('/api/notes')
+		.send(newNote)
+		.expect(201)
+		.expect('Content-type',/application\/json/)
+
+
+	const noteAtDB = await helper.notesInDB()
+	assert.strictEqual(noteAtDB.length, helper.initialNotes.length + 1)
+})
+
+test('a note without content will not be saved',async()=> {
+	const newNote = {
+		important : false
+	}
+
+	await api
+		.post('/api/notes')
+		.send(newNote)
+		.expect(400)
+
+	const noteAtDB = await helper.notesInDB()
+	assert.strictEqual(noteAtDB.length, helper.initialNotes.length)
+})
+
+test('a specific note can be viewed',async()=> {
+	const noteAtStart = await helper.notesInDB()
+	const noteToView = noteAtStart[0];
+	console.log(noteToView.id)
+	const resultNote = await api.get(`/api/notes/${noteToView.id}`)
+		.expect(200)
+		.expect('Content-type',/application\/json/)
+
+	assert.deepStrictEqual(resultNote.body,noteToView)
+})
+
+test('a note can be deleted', async()=> {
+	const noteAtStart = await helper.notesInDB()
+	const noteToDelete = noteAtStart[0]
+	await api.delete(`/api/notes/${noteToDelete.id}`)
+			 .expect(204)
+
+	const noteAtEnd = await helper.notesInDB()
+	const ids = noteAtEnd.map(e=> e.id)
+	assert(!ids.includes(noteToDelete.id))
+
+	assert.strictEqual(noteAtEnd.length, helper.initialNotes.length -1 )
+})
 after(async ()=> {
 	await mongoose.connection.close()
 })
