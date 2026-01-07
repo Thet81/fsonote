@@ -36,7 +36,7 @@ app.use('/api/notes',notesController)
 app.use(middlewares.unknownEndpoint)
 // error handler middleware has to be called at the end
 app.use(middlewares.errorHandler)
-const PORT = process.env.PORT
+const PORT = config.PORT
 app.listen(PORT,() => {
   console.log('server is running on ', PORT)
 })

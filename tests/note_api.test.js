@@ -1,6 +1,6 @@
 // note_api.test.js
 
-const {test, after, beforeEach} = require('node:test');
+const {test, after, beforeEach, describe} = require('node:test');
 const assert = require("node:assert")
 const mongoose = require('mongoose');
 const supertest = require('supertest');
@@ -9,17 +9,18 @@ const app = require('../app')
 const api = supertest(app);
 const helper = require('./test_helper.js')
 
-beforeEach(async()=> {
+describe ('when there is initially some notes saved', ()=> {
+	beforeEach(async()=> {
 	await Note.deleteMany({})
 	console.log('cleared')
-	helper.initialNotes.forEach( async(note)=> {
-		const notes = new Note(note)
-		await notes.save()
-		console.log('saved')
-	})
+	const noteObjects = helper.initialNotes.map((note)=> new Note(note));
+	const notesArray = noteObjects.map((note)=> note.save())
+	await Promise.all(notesArray)
+	console.log('saved')
 	console.log('done')
 })
-test('notes are returned as json', async ()=> {
+
+	test('notes are returned as json', async ()=> {
 	console.log('entered test')
 	await api 
 		.get('/api/notes')
@@ -43,6 +44,23 @@ test('all notes are returned', async()=> {
 	assert.strictEqual(response.body.length, helper.initialNotes.length)
 })
 
+})
+
+describe('viewing a specific note', ()=> {
+	test('succeeds with a valid id ', async ()=> {
+		const notesAtStart = await helper.notesInDB();
+		const noteToView = noteAtStart[0];
+		const resultNote = await api
+					.get(`/api/notes/${noteToView.id}`)
+					.expect(200)
+					.expect('Content-type', /application\/json/)
+			assert.deepStrictEqual(resultNote.body, noteToView)
+	})
+	test('fails with statuscod 404 if note does not exist',async()=> {
+		const validNoneexistingId = await helper.nonExistingId()
+		await api.get(`/api/notes/${validNoneexistingId}`).expect(404)
+	})
+})
 test('a valid note can be added', async ()=> {
 	const newNote = {
 		content : 'async/await simplifies making async call',
