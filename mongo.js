@@ -3,7 +3,7 @@
 // mongo.js
 
 const mongoose = require('mongoose')
-require("dotenv").config()
+require('dotenv').config()
 // if (process.argv.length < 3) {
 //   console.log('give password as argument')
 //   process.exit(1)
@@ -11,7 +11,7 @@ require("dotenv").config()
 
 // const password = process.argv[2]
 
-const url = process.env.TEST_MONGODB_URI;
+const url = process.env.TEST_MONGODB_URI
 
 mongoose.set('strictQuery',false)
 console.log('Connecting to ', url)

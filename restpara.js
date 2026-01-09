@@ -1,8 +1,8 @@
 // restpara.js
 
 function testParam(...params) {
-	console.log(params[2])
-	console.log(...params);
+  console.log(params[2])
+  console.log(...params)
 }
 const arr = [12,3,45,6]
 const spreadedArr = [...arr]

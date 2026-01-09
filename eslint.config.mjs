@@ -29,6 +29,9 @@ export default defineConfig([
       'no-console': 'off',
     },
   },
+  {
+      ignores : ['dist/**'],
+  }
 
 ]);
 
